@@ -25,7 +25,7 @@ public class QuestionService {
 	private final GameSessionRepository gameSessionRepository;
 	private final KeywordRepository keywordRepository;
     private final SessionKeywordRepository sessionKeywordRepository;
-	private final LlmService llmService;
+	private final AnswerService answerService;
 	
 	@Transactional
 	public QuestionAnswerResponse ask(UUID sessionId, String questionText) {
@@ -36,7 +36,7 @@ public class QuestionService {
 		List<String> keywordTexts = allKeywords.stream()
 				.map(Keyword::getKeywordText)
 				.collect(Collectors.toList());
-		LlmAnswer llmAnswer = llmService.ask(
+		LlmAnswer llmAnswer = answerService.ask(
 				session.getGameCase().getFullTruth(), 
 				questionText, 
 				keywordTexts,
