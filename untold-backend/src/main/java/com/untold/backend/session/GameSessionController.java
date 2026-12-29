@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.untold.backend.session.dto.SessionProgressResponse;
+import com.untold.backend.session.dto.SessionCreateResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,13 +20,8 @@ public class GameSessionController {
 	private final GameSessionService gameSessionService;
 	
 	@PostMapping("/cases/{caseId}/sessions")
-	public GameSession startSession(@PathVariable UUID caseId) {
+	public SessionCreateResponse startSession(@PathVariable UUID caseId) {
 		return gameSessionService.startSession(caseId);
-	}
-	
-	@GetMapping("/sessions/{sessionId}")
-	public GameSession getSession(@PathVariable UUID sessionId) {
-		return gameSessionService.getSessionById(sessionId);
 	}
 	
 	@GetMapping("/sessions/{sessionId}/progress")

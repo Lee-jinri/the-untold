@@ -11,6 +11,7 @@ import com.untold.backend.cases.CaseRepository;
 import com.untold.backend.cases.KeywordRepository;
 import com.untold.backend.common.exception.ResourceNotFoundException;
 import com.untold.backend.session.dto.SessionProgressResponse;
+import com.untold.backend.session.dto.SessionCreateResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,19 +23,15 @@ public class GameSessionService {
 	private final SessionKeywordRepository sessionKeywordRepository;
 	private final KeywordRepository keywordRepository;
 	
-	public GameSession startSession(UUID caseId){
+	public SessionCreateResponse startSession(UUID caseId){
 		Case gameCase = caseRepository.findById(caseId)
 				.orElseThrow(() -> new ResourceNotFoundException("사건을 찾을 수 없습니다."));
 		
 		GameSession session = new GameSession();
 		session.setGameCase(gameCase);
 		
-		return gameSessionRepository.save(session);
-	}
-	
-	public GameSession getSessionById(UUID id) {
-		return gameSessionRepository.findById(id)
-				.orElseThrow(() -> new ResourceNotFoundException("세션을 찾을 수 없습니다."));
+		GameSession savedSession = gameSessionRepository.save(session);
+		return new SessionCreateResponse(savedSession.getId());
 	}
 	
 	public SessionProgressResponse getProgress(UUID sessionId) {
