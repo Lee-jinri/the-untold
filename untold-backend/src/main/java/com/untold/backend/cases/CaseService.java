@@ -121,8 +121,6 @@ public class CaseService {
 	    aCase.setHint2(request.getHint2());
 	    aCase.setDifficulty(request.getDifficulty());
 	    aCase.setJudgmentNotes(request.getJudgmentNotes());
-	    System.out.println("------------------------------");
-	    System.out.println(request.getJudgmentNotes());
 	    caseRepository.save(aCase);
 
         sessionKeywordRepository.deleteByGameSession_GameCase_Id(id);
