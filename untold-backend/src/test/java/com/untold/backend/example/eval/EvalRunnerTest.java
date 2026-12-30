@@ -42,7 +42,7 @@ class EvalRunnerTest {
         List<String> keywords = keywordRepository.findByGameCase_Id(gameCase.getId()).stream()
                 .map(Keyword::getKeywordText)
                 .toList();
-        return new Scenario(gameCase.getFullTruth(), keywords, gameCase.getJudgmentNotes());
+        return new Scenario(gameCase.getPremise(), gameCase.getFullTruth(), keywords, gameCase.getJudgmentNotes());
     }
 
     @Test
@@ -59,7 +59,7 @@ class EvalRunnerTest {
     @Test
     void 결과_비교() throws Exception {
         EvalRunner.compare(
-                Path.of("results/result_llm_20261126_045413.xlsx"),       // A
-                Path.of("results/result_llm_20261126_051123.xlsx"));  // B
+                Path.of("results/result_llm_20261126_055932.xlsx"),       // A
+                Path.of("results/result_llm_20261230_224538.xlsx"));  // B
     }
 }

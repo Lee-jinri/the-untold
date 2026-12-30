@@ -17,7 +17,7 @@ public class AnswerService {
 		this.llmService = llmService;
 	}
 
-	public LlmAnswer ask(String fullTruth, String questionText, List<String> keywords, String judgmentNotes) {
+	public LlmAnswer ask(String premise, String fullTruth, String questionText, List<String> keywords, String judgmentNotes) {
 		// 1. 쪼개기
 		Decomposition d = llmService.decompose(questionText);
 
@@ -27,7 +27,7 @@ public class AnswerService {
 			return new LlmAnswer("관련 없는 질문입니다", List.of());
 
 		// 2. 명제별 판정
-		ClaimJudgment j = llmService.judgeClaims(fullTruth, questionText, d.claims(), keywords, judgmentNotes);
+		ClaimJudgment j = llmService.judgeClaims(premise, fullTruth, questionText, d.claims(), keywords, judgmentNotes);
 
 		// 3. 최종 판단
 		return new LlmAnswer(combine(j.verdicts()), j.matchedKeywords());

@@ -19,6 +19,6 @@ public class LlmJudge implements QuestionJudge {
 
     @Override
     public LlmAnswer judge(Scenario s, String question) {
-        return answerService.ask(s.fullTruth(), question, s.keywords(), s.judgmentNotes());
+        return answerService.ask(s.premise(), s.fullTruth(), question, s.keywords(), s.judgmentNotes());
     }
 }

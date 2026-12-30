@@ -65,10 +65,11 @@ public class LlmService {
 	}
 
 	/** 2. 명제별 판정 (명제 목록을 한 번에 넘겨서 1회 호출) */
-	public ClaimJudgment judgeClaims(String fullTruth, String questionText, List<String> claims,
+	public ClaimJudgment judgeClaims(String premise, String fullTruth, String questionText, List<String> claims,
 			List<String> keywords, String judgmentNotes) {
 		String notes = (judgmentNotes != null && !judgmentNotes.isBlank()) ? judgmentNotes : "특별한 주의사항 없음";
 		String systemPrompt = JUDGE_PROMPT
+				.replace("{{PREMISE}}", premise)
 				.replace("{{TRUTH}}", fullTruth)
 				.replace("{{NOTES}}", notes)
 				.replace("{{KEYWORDS}}", String.join(", ", keywords));
@@ -190,6 +191,10 @@ public class LlmService {
 
 			{{TRUTH}}
 
+			아래는 플레이어에게 공개된 도입부야. 등장인물을 확인하는 용도로만 쓰고, 판정은 위 진실을 기준으로 해:
+
+			{{PREMISE}}
+
 			플레이어의 원래 질문과, 그 질문을 쪼갠 명제 목록이 주어져.
 			각 명제를 위 진실과 대조해서 판정해.
 
@@ -198,6 +203,11 @@ public class LlmService {
 			예: "동료", "공범", "함께한 사람"은 서로 비슷한 개념으로 취급.
 			예: 특정 인물(예: 교주)과 그 인물이 속한 조직(예: 교단)이 함께 어떤 행동을 한 것으로 진실에 나와있다면,
 			    명제가 둘 중 어느 쪽을 지칭하든 그 행동에 대해서는 동일하게 판단해.
+
+			단, 사람 이름은 비슷한 개념으로 취급하지 마.
+			명제에 나온 이름이 도입부와 진실 어디에도 없으면, 다른 인물을 가리킨다고 짐작하지 말고 IRRELEVANT로 판정해.
+			도입부에만 나오는 인물은 사건에 있는 인물이니, 진실의 내용과 대조해서 판정해.
+			"범인", "피해자", "남편"처럼 역할이나 관계로 부르는 말은 이름이 아니니 진실에서 누구인지 찾아 판정해.
 
 			- YES: 진실에 명제를 뒷받침하는 내용이 있다.
 			- NO: 진실에 명제와 반대되는 내용이 있거나, 진실의 내용상 명제가 성립할 수 없다.

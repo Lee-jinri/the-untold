@@ -38,6 +38,7 @@ public class QuestionService {
 				.collect(Collectors.toList());
 		
 		LlmAnswer llmAnswer = answerService.ask(
+				gameCase.getPremise(),
 				gameCase.getFullTruth(), 
 				questionText, 
 				keywordTexts,
