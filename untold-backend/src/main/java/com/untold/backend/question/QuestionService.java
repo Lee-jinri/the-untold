@@ -4,8 +4,11 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import com.untold.backend.cases.Case;
 import com.untold.backend.cases.Keyword;
 import com.untold.backend.cases.KeywordRepository;
 import com.untold.backend.common.exception.ResourceNotFoundException;
@@ -15,7 +18,6 @@ import com.untold.backend.session.GameSessionRepository;
 import com.untold.backend.session.SessionKeyword;
 import com.untold.backend.session.SessionKeywordRepository;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -26,22 +28,33 @@ public class QuestionService {
 	private final KeywordRepository keywordRepository;
     private final SessionKeywordRepository sessionKeywordRepository;
 	private final AnswerService answerService;
+	private final TransactionTemplate transactionTemplate;
 	
-	@Transactional
 	public QuestionAnswerResponse ask(UUID sessionId, String questionText) {
-		GameSession session = gameSessionRepository.findById(sessionId)
-				.orElseThrow(() -> new ResourceNotFoundException("세션을 찾을 수 없습니다."));
-		
-		List<Keyword> allKeywords = keywordRepository.findByGameCase_Id(session.getGameCase().getId());
-		List<String> keywordTexts = allKeywords.stream()
+		Case gameCase = transactionTemplate.execute(status ->
+				(Case) Hibernate.unproxy(findSession(sessionId).getGameCase()));
+		List<String> keywordTexts = keywordRepository.findByGameCase_Id(gameCase.getId()).stream()
 				.map(Keyword::getKeywordText)
 				.collect(Collectors.toList());
+		
 		LlmAnswer llmAnswer = answerService.ask(
-				session.getGameCase().getFullTruth(), 
+				gameCase.getFullTruth(), 
 				questionText, 
 				keywordTexts,
-				session.getGameCase().getJudgmentNotes()
+				gameCase.getJudgmentNotes()
 		);
+		
+		return transactionTemplate.execute(status -> saveAnswer(sessionId, questionText, llmAnswer));
+	}
+	
+	private GameSession findSession(UUID sessionId) {
+		return gameSessionRepository.findById(sessionId)
+				.orElseThrow(() -> new ResourceNotFoundException("세션을 찾을 수 없습니다."));
+	}
+	
+	private QuestionAnswerResponse saveAnswer(UUID sessionId, String questionText, LlmAnswer llmAnswer) {
+		GameSession session = findSession(sessionId);
+		List<Keyword> allKeywords = keywordRepository.findByGameCase_Id(session.getGameCase().getId());
 		
 		Question question = new Question();
 		question.setGameSession(session);
@@ -73,7 +86,6 @@ public class QuestionService {
 	                });
 	    }
 
-	    // 전부 해금됐는지 체크
 	    List<String> unlockedKeywords = sessionKeywordRepository.findByGameSession_Id(sessionId).stream()
 	            .map(sk -> sk.getKeyword().getKeywordText())
 	            .collect(Collectors.toList());

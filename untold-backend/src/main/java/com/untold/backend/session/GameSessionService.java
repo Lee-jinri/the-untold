@@ -13,6 +13,7 @@ import com.untold.backend.common.exception.ResourceNotFoundException;
 import com.untold.backend.session.dto.SessionProgressResponse;
 import com.untold.backend.session.dto.SessionCreateResponse;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -34,6 +35,7 @@ public class GameSessionService {
 		return new SessionCreateResponse(savedSession.getId());
 	}
 	
+	@Transactional
 	public SessionProgressResponse getProgress(UUID sessionId) {
 		GameSession session = gameSessionRepository.findById(sessionId)
 				.orElseThrow(() -> new ResourceNotFoundException("세션을 찾을 수 없습니다."));
