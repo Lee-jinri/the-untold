@@ -79,7 +79,27 @@ public class LlmService {
 		}
 		
 		JsonNode j = callJson(systemPrompt, userText.toString(), 1000);
+		List<Verdict> verdicts = parseVerdicts(j);
 
+		// 판정 개수가 명제 개수와 다르면 한 번만 다시 요청
+		// (temperature가 0이라 같은 요청은 같은 답이 나오기 쉬워서 개수를 명시해 보낸다)
+		if (verdicts.size() != claims.size()) {
+			log.warn("명제 {}개인데 판정 {}개 → 재시도", claims.size(), verdicts.size());
+			userText.append("\n명제는 ").append(claims.size()).append("개야. results도 반드시 ")
+					.append(claims.size()).append("개여야 해.");
+			j = callJson(systemPrompt, userText.toString(), 1000);
+			verdicts = parseVerdicts(j);
+		}
+		if (verdicts.size() != claims.size()) {
+			throw new IllegalStateException("명제 " + claims.size() + "개인데 판정 " + verdicts.size() + "개: " + claims);
+		}
+		List<String> matchedKeywords = new ArrayList<>();
+		j.path("matchedKeywords").forEach(n -> matchedKeywords.add(n.asString()));
+
+		return new ClaimJudgment(verdicts, matchedKeywords);
+	}
+
+	private List<Verdict> parseVerdicts(JsonNode j) {
 		List<Verdict> verdicts = new ArrayList<>();
 		for (JsonNode r : j.path("results")) {
 			String rawVerdict = r.path("verdict").asString();
@@ -97,14 +117,7 @@ public class LlmService {
 			}
 			verdicts.add(v);
 		}
-		
-		if (verdicts.size() != claims.size()) {
-			throw new IllegalStateException("명제 " + claims.size() + "개인데 판정 " + verdicts.size() + "개: " + claims);
-		}
-		List<String> matchedKeywords = new ArrayList<>();
-		j.path("matchedKeywords").forEach(n -> matchedKeywords.add(n.asString()));
-
-		return new ClaimJudgment(verdicts, matchedKeywords);
+		return verdicts;
 	}
 
 	private JsonNode callJson(String systemPrompt, String userText, int maxTokens) {
